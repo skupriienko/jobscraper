@@ -1,56 +1,64 @@
+"""Shared HTTP, timestamp, text-cleaning, and CSV utilities for jobscraper."""
+
+from __future__ import annotations
+
 import datetime
-import pytz
+from pathlib import Path
 import urllib.request
+from zoneinfo import ZoneInfo
 
-# some useful functions for parsing
-# timestamp for parsing date
-def create_timestamp():
-    # This timestamp is in UTC
-    my_ct = datetime.datetime.now(tz=pytz.UTC)
-    tz = pytz.timezone('Europe/Kiev')
-    # Now convert it to another timezone
-    new_ct = my_ct.astimezone(tz)
-    timestamp = new_ct.strftime("%d-%m-%Y_%H-%I")
-    return timestamp
+import pandas as pd
 
-# create results in a csv file
-def create_csv(df, filename):
-    file_timestamp = create_timestamp()
-    csv_file = df.to_csv(f'result_csv/{filename}_{file_timestamp}.csv', index=False, encoding='utf-8')
-    return csv_file
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "uk-UA,uk;q=0.9,en-US;q=0.8,en;q=0.7",
+}
 
 
-# URL request function
-def url_request(url):
-    # http://www.networkinghowtos.com/howto/common-user-agent-list/
-    HEADERS = ({'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:53.0) Gecko/20100101 Firefox/53.0',
-            'Accept-Language': 'uk-UA, ukr;q=0.5'})
-    request = urllib.request.Request(url, headers=HEADERS)
-    response = urllib.request.urlopen(request, timeout=5)
-    status_code = response.status
-    print(f'Status code {status_code}')
-
-    # if no error, then read the response contents
-    if 200 <= status_code < 300:
-    # read the data from the URL
-        data_response = response.read().decode("utf8")
-    return data_response
+def create_timestamp(now: datetime.datetime | None = None) -> str:
+    """Return a ``DD-MM-YYYY_HH-MM`` timestamp in the Europe/Kyiv timezone."""
+    utc_now = now or datetime.datetime.now(tz=datetime.timezone.utc)
+    if utc_now.tzinfo is None:
+        utc_now = utc_now.replace(tzinfo=datetime.timezone.utc)
+    kyiv_now = utc_now.astimezone(ZoneInfo("Europe/Kyiv"))
+    return kyiv_now.strftime("%d-%m-%Y_%H-%M")
 
 
-# Function for cleaning raw text
-def cleaning_raw_text(text_strings):
-    safe_text = text_strings.encode('utf-8', errors='ignore')
-    safe_text = safe_text.decode('utf-8')
-    clean_text = str(safe_text).replace("\nn", "\n")
-    clean_text = str(clean_text).replace("\nnn", "\n")
-    clean_text = str(clean_text).replace("\n\n\n\n\n", "\n")
-    clean_text = str(clean_text).replace("\n\n\n\n", "\n")
-    clean_text = str(clean_text).replace("\n\n\n", "\n")
-    clean_text = str(clean_text).replace("\n\n", "\n")
-    clean_text = str(clean_text).replace("\n\n", "\n")
-    clean_text = str(clean_text).replace("-----", "-")
-    clean_text = str(clean_text).replace("----", "-")
-    clean_text = str(clean_text).replace("---", "-")
-    clean_text = ''.join(clean_text.split('\n', 1))
-    return clean_text
+def create_csv(
+    df: pd.DataFrame,
+    filename: str,
+    output_dir: str | Path = "result_csv",
+    timestamp: str | None = None,
+) -> Path:
+    """Write ``df`` to a timestamped CSV file under ``output_dir`` and return its path."""
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    file_timestamp = timestamp or create_timestamp()
+    out_path = out_dir / f"{filename}_{file_timestamp}.csv"
+    df.to_csv(out_path, index=False, encoding="utf-8")
+    return out_path
+
+
+def url_request(url: str, timeout: int = 15) -> str:
+    """Fetch UTF-8 HTML content from ``url`` with an explicit timeout."""
+    request = urllib.request.Request(url, headers=DEFAULT_HEADERS)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        status_code = getattr(response, "status", 200)
+        if not (200 <= status_code < 300):
+            raise RuntimeError(f"Unexpected HTTP status {status_code} for {url}")
+        return response.read().decode("utf-8", errors="replace")
+
+
+def cleaning_raw_text(text_strings: str) -> str:
+    """Normalize whitespace, repeated newlines, and dash runs in extracted text."""
+    safe_text = str(text_strings).encode("utf-8", errors="ignore").decode("utf-8")
+    clean_text = safe_text.replace("\nn", "\n").replace("\nnn", "\n")
+    for seq in ("\n\n\n\n\n", "\n\n\n\n", "\n\n\n", "\n\n"):
+        clean_text = clean_text.replace(seq, "\n")
+    for dashes in ("-----", "----", "---"):
+        clean_text = clean_text.replace(dashes, "-")
+    return "".join(clean_text.split("\n", 1))
