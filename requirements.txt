@@ -8,7 +8,7 @@ bs4~=0.0.2
 requests 
 lxml 
 pandas~=1.1.2
-selenium~=3.141.0
+selenium~=4.54.0
 stop-words
 nltk~=3.10
 matplotlib~=3.3.2
