@@ -10,7 +10,7 @@ lxml
 pandas~=1.1.2
 selenium~=3.141.0
 stop-words
-nltk~=3.5
+nltk~=3.10
 matplotlib~=3.3.2
 numpy~=1.19.2
 seaborn~=0.11.0
