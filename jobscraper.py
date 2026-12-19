@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from bs4 import BeautifulSoup
 import pandas as pd
+from bs4 import BeautifulSoup
 
 from func import cleaning_raw_text, create_csv, create_timestamp, url_request
 
@@ -41,13 +41,15 @@ def parse_dou_html(
         company_el = card.find("a", {"class": "company"})
         if title_el is None:
             continue
-        rows.append({
-            "job": title_el.get_text(strip=True),
-            "company": company_el.get_text(strip=True) if company_el else "",
-            "time": ts,
-            "site": site_url,
-            "url": str(title_el["href"]),
-        })
+        rows.append(
+            {
+                "job": title_el.get_text(strip=True),
+                "company": company_el.get_text(strip=True) if company_el else "",
+                "time": ts,
+                "site": site_url,
+                "url": str(title_el["href"]),
+            }
+        )
     return pd.DataFrame(rows, columns=["job", "company", "time", "site", "url"])
 
 
@@ -79,13 +81,15 @@ def scrape_indeed_cards(driver, url: str) -> pd.DataFrame:
     for card in driver.find_elements(By.XPATH, '//div[contains(@class,"clickcard")]'):
         title_el = card.find_element(By.XPATH, './/h2[@class="title"]//a')
         company_el = card.find_element(By.XPATH, './/span[@class="company"]')
-        rows.append({
-            "job": title_el.text.strip(),
-            "company": company_el.text.strip(),
-            "url": title_el.get_attribute("href") or "",
-            "site": SITE_INDEED,
-            "time": create_timestamp(),
-        })
+        rows.append(
+            {
+                "job": title_el.text.strip(),
+                "company": company_el.text.strip(),
+                "url": title_el.get_attribute("href") or "",
+                "site": SITE_INDEED,
+                "time": create_timestamp(),
+            }
+        )
     return pd.DataFrame(rows, columns=["job", "company", "time", "site", "url"])
 
 

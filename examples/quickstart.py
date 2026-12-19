@@ -1,12 +1,12 @@
 """Runnable offline quickstart for jobscraper."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import jobscraper  # noqa: E402
+import jobscraper
 
 
 def main() -> None:
