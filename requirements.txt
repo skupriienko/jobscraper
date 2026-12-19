@@ -11,7 +11,7 @@ pytz~=2026.6
 requests
 seaborn~=0.11.0
 selenium~=4.54.0
-spacy~=3.8.18
+spacy~=3.8.21
 spacy-lookups-data
 stop-words
 textatistic
