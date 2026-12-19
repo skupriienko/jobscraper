@@ -6,7 +6,7 @@ matplotlib~=3.11.2
 newspaper3k
 nltk~=3.10
 numpy~=2.5.5
-pandas~=1.1.2
+pandas~=3.1.2
 pytz~=2026.6
 requests
 seaborn~=0.11.0
