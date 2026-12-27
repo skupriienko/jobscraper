@@ -10,7 +10,7 @@ pandas~=1.1.2
 pytz~=2026.6
 requests
 seaborn~=0.11.0
-selenium~=4.54.0
+selenium~=4.55.0
 spacy~=3.8.18
 spacy-lookups-data
 stop-words
