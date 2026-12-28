@@ -1,90 +1,96 @@
-# Competitive Research — jobscraper
+# Competitive Research: jobscraper
 
-## Executive Summary
+**Document Type:** Python Job-Board Scraping & Parsing Ecosystem Analysis  
+**Target System:** `jobscraper` — heritage Python repository parsing `jobs.dou.ua` vacancy cards (with optional Selenium 4 support for `ua.indeed.com`), bundling `stopwords_ua.txt`, and exporting UTF-8 CSV snapshots.
 
-`jobscraper` occupies a focused niche for developers and teams who prefer deterministic, lightweight, locally runnable heritage tooling over heavyweight hosted platforms or fragile ad-hoc scripts. This document synthesizes primary ecosystem references, compares `jobscraper` across key engineering dimensions, and outlines when alternative tools are the better fit.
+---
 
-## Key Research Findings
+## 1. Executive Summary
 
-1. **Zero-Toolchain & Fast Local Execution (`astral-sh/uv`, `astral-sh/ruff`):** Modern Python ecosystems strongly favor fast, self-contained local tools with reproducible environments and minimal setup friction — https://github.com/astral-sh/uv and https://github.com/astral-sh/ruff.
-2. **Typed Interfaces & Schema Validation (`pydantic`, `PyO3`):** Separating strict validation boundaries from core logic eliminates silent data drift across Python and compiled Rust cores — https://github.com/PyO3/pyo3 and https://github.com/pydantic/pydantic-core.
-3. **Standardized Tool Protocols (`MCP`):** Exposing deterministic capabilities over stdio JSON-RPC 2.0 via the official Model Context Protocol SDK simplifies integration with AI coding agents — https://github.com/modelcontextprotocol/python-sdk and https://gofastmcp.com/.
-4. **Orchestration vs. Verification (`LangGraph`, `CrewAI`, `AutoGen`):** Large multi-agent frameworks excel at runtime state management and role routing, while specialized libraries remain preferable for deterministic pre-flight verification and static analysis — https://github.com/langchain-ai/langgraph, https://github.com/crewAIInc/crewAI, and https://github.com/microsoft/autogen.
-5. **Hybrid Lexical + Structural Retrieval & Plugin Isolation (`pluggy`):** Combining exact lexical matching or deterministic rules with clean plugin entry points preserves maintainability without bloating core runtimes — https://github.com/pytest-dev/pluggy and https://github.com/ray-project/ray.
+Python developers building job-market scrapers choose between **specialized multi-board aggregators** (**`JobSpy`**), **high-scale async crawling frameworks** (**`Scrapy`**), **full browser automation drivers** (**`Playwright`**), and **lightweight HTML parsers** (**`BeautifulSoup`**).
 
-## Competitor Profiles
+`jobscraper` occupies a preserved **heritage regional niche**: tailored directly to Ukrainian tech board **`jobs.dou.ua`** markup with bundled Ukrainian stopwords (`stopwords_ua.txt`), offline HTML fixture testing (`parse_dou_html`), and simple `pandas.DataFrame` CSV export.
 
-### 1. Ad-hoc Scripts & Manual Workflows
-- **Strengths:** Zero initial abstraction overhead for one-off tasks.
-- **Weaknesses:** Brittle parsing, no regression fixtures, poor reproducibility across machines, and no structured reporting.
+---
 
-### 2. Heavyweight Frameworks & Orchestrators (`LangGraph`, `CrewAI`, `Ray`)
-- **Strengths:** Rich ecosystem integrations, distributed scheduling, durable checkpointing, and hosted observability options.
-- **Weaknesses:** High dependency footprint, steep learning curve, and unnecessary runtime overhead for focused local tasks.
+## 2. Key Research Findings
 
-### 3. Hosted SaaS APIs & Cloud Platforms
-- **Strengths:** Managed infrastructure, automatic upstream updates, and enterprise SLAs.
-- **Weaknesses:** Network dependency, recurring cost, vendor lock-in, and data egress constraints for sensitive local inputs.
+1. **`JobSpy` (`python-jobspy`) simplifies multi-board scraping across LinkedIn, Indeed, Glassdoor, and ZipRecruiter.** Returning unified DataFrames from a single function call, it saves setup time—though anti-bot defenses require frequent upstream maintenance.
+   - Source: https://github.com/speedyapply/JobSpy
+2. **`Scrapy` (~45k+ GitHub stars ecosystem) leads asynchronous large-scale crawling.** Built on Twisted, it handles retries, throttling, and item pipelines cleanly across thousands of pages, though JavaScript SPAs require `scrapy-playwright`.
+   - Source: https://github.com/scrapy/scrapy
+3. **`Playwright` (Python, ~15k+ stars) replaces fragile Selenium setups for JS-heavy boards.** With built-in auto-waiting and Chromium/Firefox/WebKit drivers, it handles infinite scroll and dynamic AJAX cards more reliably than legacy Chromedriver binaries.
+   - Source: https://github.com/microsoft/playwright-python
+4. **`BeautifulSoup` (`bs4`) remains the simplest pure HTML parser.** It pairs naturally with `requests`/`httpx` or offline HTML fixtures, exactly as `parse_dou_html()` demonstrates.
+   - Source: https://www.crummy.com/software/BeautifulSoup/
+5. **Regional boards like `jobs.dou.ua` expose clean server-rendered HTML cards.** Lightweight CSS selectors (`.vacancy`, `a.vt`, `a.company`) remain far faster and simpler than full headless browser stacks when scraping static listings.
+   - Source: https://jobs.dou.ua/
+6. **Ukrainian text normalization benefits from curated domain stopwords.** Bundling `stopwords_ua.txt` directly inside the repo keeps offline analysis reproducible without external corpus downloads.
+   - Source: https://docs.python.org/3/library/csv.html
 
-### 4. Standard Ecosystem Tooling (`uv`, `ruff`, `polars`, `pluggy`)
-- **Strengths:** Industry-standard performance, broad community maintenance, and clean CLI UX.
-- **Weaknesses:** General-purpose building blocks that do not replace domain-specific schemas, fixtures, or governance checks.
+---
 
-## Multi-Dimensional Comparison Matrix
+## 3. Competitor Profiles
 
-| Dimension | `jobscraper` | Ad-hoc Scripts | Heavyweight Frameworks | Hosted SaaS APIs |
-| :--- | :---: | :---: | :---: | :---: |
-| Offline local execution | Yes | Partial | Partial | No |
-| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
-| Reproducible fixture verification | Yes | Rarely | Yes (complex) | Vendor-managed |
-| Deterministic output | Yes | Unreliable | Config-dependent | Often opaque |
-| Setup time (< 5 min) | Yes | Yes | No | Account required |
-| Data privacy / zero egress | Yes | Yes | Yes | No |
-| Domain-specific focus | Yes | One-off | General-purpose | Variable |
+### 3.1 `JobSpy` (`speedyapply/JobSpy`)
 
-## When to Choose Competitors Instead
+- **Architecture:** Multi-board Python scraper aggregating LinkedIn, Indeed, Glassdoor, and ZipRecruiter into unified DataFrames.
+- **Strengths:** Fast out-of-the-box multi-board schema unification.
+- **Gaps vs `jobscraper`:** Does not target `jobs.dou.ua` or bundle Ukrainian stopwords (`stopwords_ua.txt`).
+- **Source:** https://github.com/speedyapply/JobSpy
 
-- Choose **hosted SaaS APIs** when you require managed SLAs, live upstream network feeds, or compliance certifications outside a local CI runner.
-- Choose **`LangGraph` / `Ray`** when orchestrating distributed multi-node workflows, durable checkpointed state, or GPU-scale compute.
-- Choose **`uv` / `ruff` / `polars`** for general Python packaging, linting, and high-throughput tabular DataFrame processing.
-- Choose **quick ad-hoc scripts** for one-time throwaway explorations that will never be rerun or shared with a team.
+### 3.2 `Scrapy` (`scrapy/scrapy`)
 
-## Recommendations for Maintainers
+- **Architecture:** Asynchronous Twisted-based crawling framework with spiders, middlewares, and item pipelines.
+- **Strengths:** High throughput, built-in throttling/retries, and large ecosystem (~45k+ stars).
+- **Gaps vs `jobscraper`:** Higher setup complexity for single-board heritage scripts.
+- **Source:** https://github.com/scrapy/scrapy
 
-1. Keep `README.md` quickstarts copy-pasteable and runnable offline in under 30 seconds.
-2. Pair legacy compatibility notes with pointers to modern 2026 ecosystem tools (`uv`, `ruff`, `polars`).
-3. Maintain fixture-based regression tests to catch upstream format or schema changes early.
+### 3.3 `Playwright` (`microsoft/playwright-python`)
 
-## Primary Sources
+- **Architecture:** Cross-browser automation engine supporting Chromium, Firefox, and WebKit with auto-waiting.
+- **Strengths:** Reliable handling of dynamic SPAs and infinite scrolling (~15k+ stars).
+- **Gaps vs `jobscraper`:** Heavy browser resource usage compared to static `BeautifulSoup` parsing on server-rendered HTML.
+- **Source:** https://github.com/microsoft/playwright-python
 
-- `astral-sh/uv`: https://github.com/astral-sh/uv
-- `astral-sh/ruff`: https://github.com/astral-sh/ruff
-- `PyO3/pyo3`: https://github.com/PyO3/pyo3
-- `modelcontextprotocol/python-sdk`: https://github.com/modelcontextprotocol/python-sdk
-- `langchain-ai/langgraph`: https://github.com/langchain-ai/langgraph
-- `crewAIInc/crewAI`: https://github.com/crewAIInc/crewAI
-- `microsoft/autogen`: https://github.com/microsoft/autogen
-- `pytest-dev/pluggy`: https://github.com/pytest-dev/pluggy
-- `ray-project/ray`: https://github.com/ray-project/ray
+### 3.4 `BeautifulSoup` (`bs4`)
 
-## Adoption & Migration Checklist
+- **Architecture:** Pure HTML/XML parse-tree library.
+- **Strengths:** Minimal learning curve and forgiving markup parsing.
+- **Gaps vs `jobscraper`:** Library primitive only—`jobscraper` layers DOU selectors, UA stopwords, and CSV export on top.
+- **Source:** https://www.crummy.com/software/BeautifulSoup/
 
-1. Start with the offline quickstart fixture (`examples/`) to validate local compatibility before integrating into CI.
-2. Benchmark runtime and output size against your existing scripts on representative inputs.
-3. Keep fallback alternatives documented for edge cases outside the repository's scope (see `When NOT to Use`).
-4. Review open-source license terms (`LICENSE`) and third-party dependency policies prior to production adoption.
+---
 
-## Summary Decision Guide
+## 4. Multi-Dimensional Comparison Matrix
 
-| If Your Primary Need Is... | Recommended Option | Rationale |
-| :--- | :--- | :--- |
-| Fast, deterministic local execution | This repository | Minimal deps, offline-first, reproducible fixtures |
-| Managed enterprise SLA & live feeds | Hosted SaaS API | Offloads uptime, compliance, and upstream updates |
-| Distributed multi-node orchestration | `LangGraph` / `Ray` | Built for checkpointing, scaling, and cluster scheduling |
-| One-off throwaway script | Plain Python stdlib | Lowest upfront complexity for non-recurring tasks |
+| Dimension | `jobscraper` | `JobSpy` | `Scrapy` | `Playwright` | `BeautifulSoup` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`jobs.dou.ua` built-in selectors** | Yes | No | Custom | Custom | Custom |
+| **Bundled UA stopwords** | Yes | No | No | No | No |
+| **Multi-board international** | Limited | Built-in | Custom | Custom | Custom |
+| **Native JS rendering** | Opt. Selenium 4 | Partial | Plugin req. | Built-in | No |
+| **High-scale async crawling** | No | Moderate | Built-in | Moderate | No |
+| **Offline HTML fixture demo** | Built-in | No | Manual | Manual | Yes |
+| **CSV / DataFrame export** | Built-in | Built-in | Pipelines | Custom | Custom |
+| **Learning curve** | Low | Low | High | Moderate | Low |
 
-## Benchmark & Maintenance Notes
+---
 
-- Re-run competitive benchmarks whenever major upstream releases land in referenced ecosystems.
-- Verify external citation links periodically to keep primary sources accurate and live.
-- Compare both cold-start latency and dependency install size when evaluating alternatives.
+## 5. When Competitors Are Strictly Superior
+
+- Choose **`JobSpy`** when aggregating listings across global boards (LinkedIn, Indeed, Glassdoor, ZipRecruiter) with one unified API.
+- Choose **`Scrapy`** when crawling thousands of company career portals asynchronously with retry and throttling pipelines.
+- Choose **`Playwright`** when automating modern JavaScript-heavy SPAs instead of legacy Selenium Chromedriver binaries.
+- Choose **`BeautifulSoup`** directly when building a new custom parser from scratch.
+
+---
+
+## 6. Verified Primary Sources
+
+- https://github.com/speedyapply/JobSpy
+- https://github.com/scrapy/scrapy
+- https://github.com/microsoft/playwright-python
+- https://www.crummy.com/software/BeautifulSoup/
+- https://jobs.dou.ua/
+- https://docs.python.org/3/library/csv.html

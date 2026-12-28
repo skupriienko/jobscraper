@@ -39,17 +39,13 @@ print(df[["job", "company", "url"]])
 
 ## Competitive Comparison Matrix
 
-| Approach | `jobs.dou.ua` Parse | Bundled UA Stopwords | Headless Browser |
-| :--- | :---: | :---: | :---: |
-| **`jobscraper`** | Yes | Yes (`stopwords_ua.txt`) | Optional Selenium 4 |
-| **Manual Tracking** | Slow | No | N/A |
-
-| Dimension | `jobscraper` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
+| Approach | `jobs.dou.ua` Parse | Bundled UA Stopwords | JS Rendering | Scale / Crawling |
 | :--- | :---: | :---: | :---: | :---: |
-| Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
-| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
-| Structured verification / tests | Yes | Rarely | Complex setup | Error-prone |
-| Local CI / reproducible output | Yes | Unreliable | Vendor-locked | Manual |
+| **`jobscraper`** | Built-in (`parse_dou_html`) | Yes (`stopwords_ua.txt`) | Optional Selenium 4 | Single-board script |
+| **`JobSpy`** (`python-jobspy`) | Multi-board (LinkedIn/Indeed) | No | Internal APIs | Multi-board |
+| **`Scrapy`** | Custom spider | No | Plugin (`scrapy-playwright`) | High (async Twisted) |
+| **`Playwright`** (Python) | Custom script | No | Native browser | Moderate |
+| **`BeautifulSoup`** | Parser only | No | No | Low (static HTML) |
 
 ## When NOT to Use
 
